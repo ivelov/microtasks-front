@@ -1,4 +1,6 @@
 import { GetNearbyTasksDto } from "./dto/tasks";
+import { GetOptimalPathDto } from "./dto/path";
+import { CreateTaskDto } from "./dto/createTask";
 import axios from "axios";
 import { getToken } from "@/lib/auth";
 
@@ -58,19 +60,27 @@ const api = {
     taskIds,
     startLatitude,
     startLongitude,
-    userId,
-  }) => {
+  }: GetOptimalPathDto) => {
     try {
       const response = await axiosInstance.post(`/pathfinding/optimize`, {
         taskIds,
         startLatitude,
         startLongitude,
-        userId,
       });
       return response.data;
     } catch (e) {
       console.warn("API Error (Returning unoptimized):", e);
       return [];
+    }
+  },
+
+  createTask: async (taskData: CreateTaskDto) => {
+    try {
+      const response = await axiosInstance.post(`/tasks`, taskData);
+      return response.data;
+    } catch (e) {
+      console.error("API Error (Task creation failed):", e);
+      throw e;
     }
   },
 };

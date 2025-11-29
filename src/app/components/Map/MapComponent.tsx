@@ -7,7 +7,7 @@ import { useAppSelector } from "@/lib/hooks";
 import { selectTasks } from "@/lib/features/tasks/tasksSlice";
 
 export default function Map() {
-    const MOCK_USER_START_POS = { lat: 40.7128, lng: -74.0060 }; // NYC
+    const MOCK_USER_START_POS = { lat: 50.41420606283159, lng: 30.430412292480472 }; // Kyiv
 
     const ICONS = {
         default: createCustomIcon('https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-blue.png'),

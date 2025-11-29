@@ -10,7 +10,8 @@ import {
     Search,
     LogIn,
     LogOut,
-    UserPlus
+    UserPlus,
+    Plus
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -22,7 +23,7 @@ import { useEffect, useState } from 'react';
 import { clearPath, fetchOptimalPath, selectAllTasks, toggleTaskSelection } from '@/lib/features/path/pathSlice';
 
 export default function Sidebar() {
-    const MOCK_USER_START_POS = { lat: 40.7128, lng: -74.0060 }; // NYC
+    const MOCK_USER_START_POS = { lat: 50.41420606283159, lng: 30.430412292480472 }; // Kyiv
     const dispatch = useAppDispatch();
     const router = useRouter();
     const tasks = useAppSelector(selectTasks);
@@ -53,7 +54,6 @@ export default function Sidebar() {
             taskIds: selectedTaskIds,
             startLatitude: MOCK_USER_START_POS.lat,
             startLongitude: MOCK_USER_START_POS.lng,
-            userId: 'affc98c7-3119-49b6-b265-10b2440bdc62',
         }));
     };
 
@@ -95,18 +95,27 @@ export default function Sidebar() {
                 {/* Auth Status */}
                 <div className="mt-4 pt-4 border-t border-slate-100">
                     {authenticated ? (
-                        <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-2 text-sm text-green-600">
-                                <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
-                                <span className="font-medium">Signed In</span>
+                        <div className="space-y-3">
+                            <div className="flex items-center justify-between">
+                                <div className="flex items-center gap-2 text-sm text-green-600">
+                                    <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                                    <span className="font-medium">Signed In</span>
+                                </div>
+                                <button
+                                    onClick={handleSignOut}
+                                    className="flex items-center gap-1.5 text-xs text-slate-500 hover:text-red-600 transition-colors"
+                                >
+                                    <LogOut className="w-3.5 h-3.5" />
+                                    Sign Out
+                                </button>
                             </div>
-                            <button
-                                onClick={handleSignOut}
-                                className="flex items-center gap-1.5 text-xs text-slate-500 hover:text-red-600 transition-colors"
+                            <Link
+                                href="/create-task"
+                                className="w-full flex items-center justify-center gap-2 text-sm font-medium text-white bg-green-600 hover:bg-green-700 py-2.5 px-4 rounded-lg transition-all shadow-sm"
                             >
-                                <LogOut className="w-3.5 h-3.5" />
-                                Sign Out
-                            </button>
+                                <Plus className="w-4 h-4" />
+                                Create Task
+                            </Link>
                         </div>
                     ) : (
                         <div className="flex gap-2">
