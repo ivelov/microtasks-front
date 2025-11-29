@@ -1,4 +1,6 @@
 import { GetNearbyTasksDto } from "./dto/tasks";
+import axios from "axios";
+import { getToken } from "@/lib/auth";
 
 // export const apiSlice = createApi({
 //   baseQuery: fetchBaseQuery({ baseUrl: process.env.API_BASE_URL }),
@@ -22,17 +24,30 @@ import { GetNearbyTasksDto } from "./dto/tasks";
 
 // export const { useGetNearbyTasksQuery, useGetOptimalPathQuery } = apiSlice;
 
-const API_BASE_URL = process.env.API_BASE_URL || "http://localhost:4000";
+const API_BASE_URL =
+  process.env.NEXT_PUBLIC_API_URL || process.env.API_BASE_URL || "http://localhost:4000";
+
+const axiosInstance = axios.create({
+  baseURL: API_BASE_URL,
+});
+
+// Add token to requests automatically
+axiosInstance.interceptors.request.use((config) => {
+  const token = getToken();
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
 
 
 const api = {
   fetchNearbyTasks: async ({ lat, lng, radius }: GetNearbyTasksDto) => {
     try {
-      const response = await fetch(
-        `${API_BASE_URL}/tasks/nearby?lat=${lat}&lng=${lng}&radius=${radius}`
+      const response = await axiosInstance.get(
+        `/tasks/nearby?lat=${lat}&lng=${lng}&radius=${radius}`
       );
-      if (!response.ok) throw new Error("Failed to fetch");
-      return response.json();
+      return response.data;
     } catch (e) {
       console.warn("API Error (Using Mock Data):", e);
       return [];
@@ -46,18 +61,13 @@ const api = {
     userId,
   }) => {
     try {
-      const response = await fetch(`${API_BASE_URL}/pathfinding/optimize`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          taskIds,
-          startLatitude,
-          startLongitude,
-          userId,
-        }),
+      const response = await axiosInstance.post(`/pathfinding/optimize`, {
+        taskIds,
+        startLatitude,
+        startLongitude,
+        userId,
       });
-      if (!response.ok) throw new Error("Failed to optimize");
-      return response.json();
+      return response.data;
     } catch (e) {
       console.warn("API Error (Returning unoptimized):", e);
       return [];

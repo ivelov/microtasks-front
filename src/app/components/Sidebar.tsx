@@ -7,8 +7,14 @@ import {
     X,
     Navigation,
     Layers,
-    Search
+    Search,
+    LogIn,
+    LogOut,
+    UserPlus
 } from 'lucide-react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { isAuthenticated, clearToken } from '@/lib/auth';
 import TaskCard from './Tasks/TaskCard';
 import { useAppDispatch, useAppSelector } from '@/lib/hooks';
 import { fetchNearbyTasks, selectIsLoading, selectTasks } from '@/lib/features/tasks/tasksSlice';
@@ -18,11 +24,23 @@ import { clearPath, fetchOptimalPath, selectAllTasks, toggleTaskSelection } from
 export default function Sidebar() {
     const MOCK_USER_START_POS = { lat: 40.7128, lng: -74.0060 }; // NYC
     const dispatch = useAppDispatch();
+    const router = useRouter();
     const tasks = useAppSelector(selectTasks);
     const tasksIsLoading = useAppSelector(selectIsLoading);
 
     const { selectedTaskIds, optimizedPath, status: pathStatus } = useAppSelector((state) => state.path);
     const [isOpen, setIsOpen] = useState(true);
+    const [authenticated, setAuthenticated] = useState(false);
+
+    useEffect(() => {
+        setAuthenticated(isAuthenticated());
+    }, []);
+
+    const handleSignOut = () => {
+        clearToken();
+        setAuthenticated(false);
+        router.push('/login');
+    };
 
     // Initial Fetch
     useEffect(() => {
@@ -73,6 +91,42 @@ export default function Sidebar() {
                     {tasksIsLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
                     Find Nearby Tasks
                 </button>
+
+                {/* Auth Status */}
+                <div className="mt-4 pt-4 border-t border-slate-100">
+                    {authenticated ? (
+                        <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-2 text-sm text-green-600">
+                                <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                                <span className="font-medium">Signed In</span>
+                            </div>
+                            <button
+                                onClick={handleSignOut}
+                                className="flex items-center gap-1.5 text-xs text-slate-500 hover:text-red-600 transition-colors"
+                            >
+                                <LogOut className="w-3.5 h-3.5" />
+                                Sign Out
+                            </button>
+                        </div>
+                    ) : (
+                        <div className="flex gap-2">
+                            <Link
+                                href="/login"
+                                className="flex-1 flex items-center justify-center gap-1.5 text-xs font-medium text-slate-600 hover:text-blue-600 py-2 px-3 rounded-lg hover:bg-blue-50 transition-all border border-slate-200"
+                            >
+                                <LogIn className="w-3.5 h-3.5" />
+                                Sign In
+                            </Link>
+                            <Link
+                                href="/register"
+                                className="flex-1 flex items-center justify-center gap-1.5 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 py-2 px-3 rounded-lg transition-all"
+                            >
+                                <UserPlus className="w-3.5 h-3.5" />
+                                Sign Up
+                            </Link>
+                        </div>
+                    )}
+                </div>
             </div>
 
             {/* Task List */}
