@@ -35,4 +35,5 @@ export type GetNearbyTasksDto = {
   lat: number;
   lng: number;
   radius: number;
+  ignoreUserSkills?: boolean;
 }

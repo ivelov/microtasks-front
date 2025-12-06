@@ -2,7 +2,7 @@ import { GetNearbyTasksDto } from "./dto/tasks";
 import { GetOptimalPathDto } from "./dto/path";
 import { CreateTaskDto } from "./dto/createTask";
 import axios from "axios";
-import { getToken } from "@/lib/auth";
+import { getToken, clearToken } from "@/lib/auth";
 
 // export const apiSlice = createApi({
 //   baseQuery: fetchBaseQuery({ baseUrl: process.env.API_BASE_URL }),
@@ -42,12 +42,27 @@ axiosInstance.interceptors.request.use((config) => {
   return config;
 });
 
+// Clear token on 401 responses
+axiosInstance.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401) {
+      clearToken();
+      // Optionally redirect to login
+      if (typeof window !== 'undefined') {
+        window.location.href = '/login';
+      }
+    }
+    return Promise.reject(error);
+  }
+);
+
 
 const api = {
-  fetchNearbyTasks: async ({ lat, lng, radius }: GetNearbyTasksDto) => {
+  fetchNearbyTasks: async ({ lat, lng, radius, ignoreUserSkills }: GetNearbyTasksDto) => {
     try {
       const response = await axiosInstance.get(
-        `/tasks/nearby?lat=${lat}&lng=${lng}&radius=${radius}`
+        `/tasks/nearby?lat=${lat}&lng=${lng}&radius=${radius}&ignoreUserSkills=${ignoreUserSkills}`
       );
       return response.data;
     } catch (e) {
@@ -60,12 +75,16 @@ const api = {
     taskIds,
     startLatitude,
     startLongitude,
+    maxTimeMinutes,
+    movementSpeed,
   }: GetOptimalPathDto) => {
     try {
       const response = await axiosInstance.post(`/pathfinding/optimize`, {
         taskIds,
         startLatitude,
         startLongitude,
+        maxTimeMinutes,
+        movementSpeed,
       });
       return response.data;
     } catch (e) {
