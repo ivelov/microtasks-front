@@ -7,8 +7,15 @@ import {
     X,
     Navigation,
     Layers,
-    Search
+    Search,
+    LogIn,
+    LogOut,
+    UserPlus,
+    Plus
 } from 'lucide-react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { isAuthenticated, clearToken } from '@/lib/auth';
 import TaskCard from './Tasks/TaskCard';
 import { useAppDispatch, useAppSelector } from '@/lib/hooks';
 import { fetchNearbyTasks, selectIsLoading, selectTasks } from '@/lib/features/tasks/tasksSlice';
@@ -16,18 +23,34 @@ import { useEffect, useState } from 'react';
 import { clearPath, fetchOptimalPath, selectAllTasks, toggleTaskSelection } from '@/lib/features/path/pathSlice';
 
 export default function Sidebar() {
-    const MOCK_USER_START_POS = { lat: 40.7128, lng: -74.0060 }; // NYC
+    const MOCK_USER_START_POS = { lat: 50.41420606283159, lng: 30.430412292480472 }; // Kyiv
     const dispatch = useAppDispatch();
+    const router = useRouter();
     const tasks = useAppSelector(selectTasks);
     const tasksIsLoading = useAppSelector(selectIsLoading);
 
     const { selectedTaskIds, optimizedPath, status: pathStatus } = useAppSelector((state) => state.path);
     const [isOpen, setIsOpen] = useState(true);
+    const [authenticated, setAuthenticated] = useState(false);
+    const [ignoreUserSkills, setIgnoreUserSkills] = useState(false);
+    const [maxTimeMinutes, setMaxTimeMinutes] = useState(120); // Default 2 hours
+    const [movementSpeed, setMovementSpeed] = useState(5); // Default 5 km/h
+
+    useEffect(() => {
+        setAuthenticated(isAuthenticated());
+    }, []);
+
+    const handleSignOut = () => {
+        clearToken();
+        setAuthenticated(false);
+        router.push('/login');
+    };
 
     // Initial Fetch
     useEffect(() => {
-        dispatch(fetchNearbyTasks({ ...MOCK_USER_START_POS, radius: 10 }));
-    }, [dispatch]);
+        dispatch(clearPath());
+        dispatch(fetchNearbyTasks({ ...MOCK_USER_START_POS, radius: 10, ignoreUserSkills }));
+    }, [dispatch, ignoreUserSkills]);
 
     const handleOptimize = () => {
         if (selectedTaskIds.length < 1) return;
@@ -35,7 +58,8 @@ export default function Sidebar() {
             taskIds: selectedTaskIds,
             startLatitude: MOCK_USER_START_POS.lat,
             startLongitude: MOCK_USER_START_POS.lng,
-            userId: 'affc98c7-3119-49b6-b265-10b2440bdc62',
+            maxTimeMinutes,
+            movementSpeed
         }));
     };
 
@@ -65,14 +89,83 @@ export default function Sidebar() {
                         <X className="w-5 h-5" />
                     </button>
                 </div>
-
+                 {/* Auth Status */}
+                <div className="mt-4 pt-4 border-t border-slate-100 mb-2">
+                    {authenticated ? (
+                        <div className="space-y-3">
+                            <div className="flex items-center justify-between">
+                                <div className="flex items-center gap-2 text-sm text-green-600">
+                                    <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                                    <span className="font-medium">Signed In</span>
+                                </div>
+                                <button
+                                    onClick={handleSignOut}
+                                    className="flex items-center gap-1.5 text-xs text-slate-500 hover:text-red-600 transition-colors"
+                                >
+                                    <LogOut className="w-3.5 h-3.5" />
+                                    Sign Out
+                                </button>
+                            </div>
+                            <Link
+                                href="/create-task"
+                                className="w-full flex items-center justify-center gap-2 text-sm font-medium text-white bg-green-600 hover:bg-green-700 py-2.5 px-4 rounded-lg transition-all shadow-sm"
+                            >
+                                <Plus className="w-4 h-4" />
+                                Create Task
+                            </Link>
+                        </div>
+                    ) : (
+                        <div className="flex gap-2">
+                            <Link
+                                href="/login"
+                                className="flex-1 flex items-center justify-center gap-1.5 text-xs font-medium text-slate-600 hover:text-blue-600 py-2 px-3 rounded-lg hover:bg-blue-50 transition-all border border-slate-200"
+                            >
+                                <LogIn className="w-3.5 h-3.5" />
+                                Sign In
+                            </Link>
+                            <Link
+                                href="/register"
+                                className="flex-1 flex items-center justify-center gap-1.5 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 py-2 px-3 rounded-lg transition-all"
+                            >
+                                <UserPlus className="w-3.5 h-3.5" />
+                                Sign Up
+                            </Link>
+                        </div>
+                    )}
+                </div>
                 <button
-                    onClick={() => dispatch(fetchNearbyTasks({ ...MOCK_USER_START_POS, radius: 10 }))}
+                    onClick={() => {
+                        dispatch(clearPath());
+                        dispatch(fetchNearbyTasks({ ...MOCK_USER_START_POS, radius: 10, ignoreUserSkills }));
+                    }}
                     className="w-full flex justify-center items-center gap-2 bg-slate-900 text-white text-sm font-medium py-3 px-4 rounded-xl hover:bg-slate-800 transition-all"
                 >
                     {tasksIsLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
                     Find Nearby Tasks
                 </button>
+                {/* Ignore User Skills Toggle */}
+                {authenticated && (
+                    <div className="mt-3 flex items-center justify-between p-3 bg-slate-50 rounded-lg border border-slate-200">
+                        <label htmlFor="ignoreSkills" className="text-sm text-slate-700 font-medium cursor-pointer">
+                            Show only relevant tasks
+                        </label>
+                        <button
+                            id="ignoreSkills"
+                            onClick={() => setIgnoreUserSkills(!ignoreUserSkills)}
+                            className={`relative w-11 h-6 rounded-full transition-colors ${!ignoreUserSkills ? 'bg-blue-600' : 'bg-slate-300'
+                                }`}
+                        >
+                            <span
+                                className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full transition-transform ${!ignoreUserSkills ? 'translate-x-5' : 'translate-x-0'
+                                    }`}
+                            />
+                        </button>
+                    </div>
+                )}
+
+
+
+               
             </div>
 
             {/* Task List */}
@@ -100,6 +193,46 @@ export default function Sidebar() {
 
             {/* Footer / Optimization Panel */}
             <div className="p-4 bg-white border-t border-slate-100 pb-8">
+                {/* Time Range and Movement Speed */}
+                <div className="mt-3 space-y-3 p-3 bg-slate-50 rounded-lg border border-slate-200">
+                    <div>
+                        <label htmlFor="timeRange" className="text-xs text-slate-600 font-medium block mb-2">
+                            Max Time: {maxTimeMinutes < 60 ? `${maxTimeMinutes} mins` : `${(maxTimeMinutes / 60).toFixed(1)} hours`}
+                        </label>
+                        <input
+                            id="timeRange"
+                            type="range"
+                            min="10"
+                            max="720"
+                            step="10"
+                            value={maxTimeMinutes}
+                            onChange={(e) => setMaxTimeMinutes(Number(e.target.value))}
+                            className="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-blue-600"
+                        />
+                        <div className="flex justify-between text-xs text-slate-400 mt-1">
+                            <span>10m</span>
+                            <span>12h</span>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label htmlFor="movementSpeed" className="text-xs text-slate-600 font-medium block mb-2">
+                            Movement Speed (km/h)
+                        </label>
+                        <input
+                            id="movementSpeed"
+                            type="number"
+                            min="1"
+                            max="50"
+                            step="0.5"
+                            value={movementSpeed}
+                            onChange={(e) => setMovementSpeed(Number(e.target.value))}
+                            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                            placeholder="15"
+                        />
+                    </div>
+                </div>
+
                 {optimizedPath.length > 0 ? (
                     <div className="mb-4 bg-green-50 rounded-xl p-4 border border-green-100">
                         <h4 className="text-sm font-bold text-green-800 mb-2 flex items-center gap-2">
